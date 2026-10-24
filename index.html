@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mes services</title>
+  <meta name="description" content="Suivi des services, des heures en plus et des repos travaillés.">
+  <meta name="theme-color" content="#0f6e64">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icones/icone-192.png">
+  <link rel="apple-touch-icon" href="icones/icone-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="entete">
+    <h1>Mes services</h1>
+  </header>
+
+  <main>
+    <!-- Vue : services du mois -->
+    <section id="vue-services" class="vue" aria-labelledby="titre-mois">
+      <div class="selecteur-mois">
+        <button type="button" class="btn-icone" id="mois-precedent" aria-label="Mois précédent">‹</button>
+        <h2 id="titre-mois"></h2>
+        <button type="button" class="btn-icone" id="mois-suivant" aria-label="Mois suivant">›</button>
+      </div>
+
+      <div class="stats">
+        <div class="stat stat-principale">
+          <span class="stat-valeur" id="stat-plus">0h00</span>
+          <span class="stat-libelle">en plus ce mois</span>
+        </div>
+        <div class="stat">
+          <span class="stat-valeur" id="stat-jours">0</span>
+          <span class="stat-libelle">jours travaillés</span>
+        </div>
+        <div class="stat">
+          <span class="stat-valeur" id="stat-repos">0</span>
+          <span class="stat-libelle">repos travaillés</span>
+        </div>
+      </div>
+
+      <ul class="liste" id="liste-services"></ul>
+      <p class="vide" id="vide-services" hidden>Aucun service ce mois-ci.<br>Appuie sur « Ajouter » pour noter ton premier service.</p>
+    </section>
+
+    <!-- Vue : repos travaillés -->
+    <section id="vue-repos" class="vue" hidden aria-labelledby="titre-repos">
+      <h2 id="titre-repos" class="titre-vue">Repos travaillés</h2>
+      <div id="liste-repos"></div>
+      <p class="vide" id="vide-repos" hidden>Aucun repos travaillé pour l'instant.</p>
+    </section>
+
+    <!-- Vue : sauvegarde -->
+    <section id="vue-sauvegarde" class="vue" hidden aria-labelledby="titre-sauvegarde">
+      <h2 id="titre-sauvegarde" class="titre-vue">Sauvegarde</h2>
+
+      <div class="carte">
+        <h3>Sauvegarder dans OneNote</h3>
+        <p>Les données sont gardées uniquement sur ce téléphone. Fais une sauvegarde régulièrement : choisis <strong>OneNote</strong> dans le menu de partage.</p>
+        <button type="button" class="btn btn-principal" id="btn-partager">Sauvegarder</button>
+        <button type="button" class="btn btn-secondaire" id="btn-fichier">Télécharger un fichier de sauvegarde</button>
+        <p class="info" id="derniere-sauvegarde"></p>
+      </div>
+
+      <div class="carte">
+        <h3>Restaurer</h3>
+        <p>Pour tout récupérer, par exemple sur un nouveau téléphone : copie toute la note de sauvegarde depuis OneNote et colle-la ici, ou choisis un fichier de sauvegarde.</p>
+        <label class="champ">
+          <span>Note de sauvegarde</span>
+          <textarea id="texte-restauration" rows="4" placeholder="Colle ici la note OneNote"></textarea>
+        </label>
+        <button type="button" class="btn btn-principal" id="btn-restaurer-texte">Restaurer depuis la note</button>
+        <label class="btn btn-secondaire btn-fichier">
+          Choisir un fichier de sauvegarde
+          <input type="file" id="fichier-restauration" accept=".json,application/json,text/plain" hidden>
+        </label>
+      </div>
+    </section>
+  </main>
+
+  <button type="button" class="btn-ajouter" id="btn-ajouter">+ Ajouter</button>
+
+  <nav class="navigation" aria-label="Navigation">
+    <button type="button" class="onglet actif" data-vue="vue-services">Services</button>
+    <button type="button" class="onglet" data-vue="vue-repos">Repos</button>
+    <button type="button" class="onglet" data-vue="vue-sauvegarde">Sauvegarde</button>
+  </nav>
+
+  <!-- Formulaire d'un service -->
+  <dialog id="dialogue-service" aria-labelledby="titre-formulaire">
+    <form id="formulaire-service" method="dialog" novalidate>
+      <header class="dialogue-entete">
+        <button type="button" class="btn-texte" id="btn-annuler">Annuler</button>
+        <h2 id="titre-formulaire">Nouveau service</h2>
+        <button type="submit" class="btn-texte btn-texte-fort">Enregistrer</button>
+      </header>
+
+      <div class="dialogue-corps">
+        <label class="champ">
+          <span>Date</span>
+          <input type="date" name="date" required>
+        </label>
+
+        <div class="grille-3">
+          <label class="champ">
+            <span>N° service</span>
+            <input type="text" name="numeroService" inputmode="numeric" autocomplete="off">
+          </label>
+          <label class="champ">
+            <span>N° voiture</span>
+            <input type="text" name="voiture" inputmode="numeric" autocomplete="off">
+          </label>
+          <label class="champ">
+            <span>Coquille</span>
+            <input type="text" name="coquille" inputmode="numeric" autocomplete="off">
+          </label>
+        </div>
+
+        <fieldset class="partie">
+          <legend id="legende-partie1">Horaires</legend>
+          <div class="grille-2">
+            <label class="champ">
+              <span>Prise de service</span>
+              <input type="time" name="prise" required>
+            </label>
+            <label class="champ">
+              <span>Fin de service</span>
+              <input type="time" name="fin" required>
+            </label>
+          </div>
+        </fieldset>
+
+        <label class="interrupteur">
+          <input type="checkbox" name="coupure">
+          <span>Service avec coupure</span>
+        </label>
+
+        <fieldset class="partie" id="partie2" hidden>
+          <legend>2e partie</legend>
+          <div class="grille-2">
+            <label class="champ">
+              <span>Reprise</span>
+              <input type="time" name="prise2">
+            </label>
+            <label class="champ">
+              <span>Fin</span>
+              <input type="time" name="fin2">
+            </label>
+          </div>
+        </fieldset>
+
+        <label class="interrupteur">
+          <input type="checkbox" name="reposTravaille">
+          <span>Repos travaillé</span>
+        </label>
+
+        <div class="apercu" id="apercu" aria-live="polite"></div>
+        <p class="erreur" id="erreur-formulaire" role="alert" hidden></p>
+
+        <button type="button" class="btn btn-danger" id="btn-supprimer" hidden>Supprimer ce service</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Confirmation (remplace confirm(), bloqué dans certains navigateurs) -->
+  <dialog id="dialogue-confirmation" class="confirmation" aria-labelledby="texte-confirmation">
+    <form method="dialog">
+      <p id="texte-confirmation"></p>
+      <div class="confirmation-boutons">
+        <button type="submit" value="non" class="btn btn-secondaire">Annuler</button>
+        <button type="submit" value="oui" class="btn btn-principal" id="btn-confirmer">Confirmer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
