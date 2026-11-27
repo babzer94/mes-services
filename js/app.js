@@ -1,6 +1,6 @@
 import {
   dureeService, minutesEnPlus, minutesEnPlusJour, minutesParJour, dureeSuspecte, formatDuree, recapMois, soldeHeuresSup,
-  feriesAnnee, soldeConges, moisDe, estReposTravaille, estFerieTravaille, DUREE_REFERENCE,
+  feriesCompteur, cumulsDepuisDebut, soldeConges, moisDe, estReposTravaille, estFerieTravaille, DUREE_REFERENCE, DEBUT_COMPTEUR_FERIES,
 } from './calcul.js';
 import { charger, enregistrer, remplacer, nouvelId, donneesIllisibles } from './stockage.js';
 import { ALERTE_GRAVE } from './planning.js';
@@ -180,8 +180,6 @@ function afficherServices() {
   $('stat-plus-detail').textContent = detail.length ? `dont ${detail.join(' · ')}` : '';
   $('stat-jours').textContent = r.joursTravailles;
   $('stat-repos').textContent = r.reposTravailles.length;
-  $('stat-feries').textContent = r.feries.length;
-  $('stat-conges').textContent = `${r.conges.length} · ${r.ts.length}`;
 
   // Tous les jours du mois qui ont quelque chose : service, congé ou planning.
   const planning = donnees.planning;
@@ -192,7 +190,8 @@ function afficherServices() {
     ...Object.keys(planning).filter((d) => moisDe(d) === moisAffiche),
   ]);
   const elements = [];
-  for (const date of [...dates].sort()) {
+  // Les jours les plus récents en haut (les services d'un même jour restent dans l'ordre des heures).
+  for (const date of [...dates].sort().reverse()) {
     const prevu = planning[date] ? textePrevu(planning[date]) : '';
     const services = r.services.filter((s) => s.date === date);
     const conge = r.conges.find((c) => c.date === date);
@@ -638,7 +637,16 @@ function afficherCompteurs() {
   const mois = moisDe(aujourdhui());
   const annee = Number(mois.slice(0, 4));
   const r = recapMois(donnees, mois);
-  const feries = feriesAnnee(annee);
+  const feries = feriesCompteur();
+  const cumuls = cumulsDepuisDebut(donnees);
+  const jours = (n) => `${n} jour${n > 1 ? 's' : ''}`;
+  $('c-ts-mois').textContent = formatDuree(r.ts.length * DUREE_REFERENCE);
+  $('c-ts-mois-libelle').textContent = `${jours(r.ts.length)} · ${nomMois(mois).toLowerCase()}`;
+  $('c-ts-cumul').textContent = formatDuree(cumuls.minutesTS);
+  $('c-ts-cumul-libelle').textContent = `${jours(cumuls.ts)} · depuis le 01/08/2026`;
+  $('c-rt-mois').textContent = jours(new Set(r.reposTravailles.map((x) => x.date)).size);
+  $('c-rt-mois-libelle').textContent = nomMois(mois).toLowerCase();
+  $('c-rt-cumul').textContent = jours(cumuls.reposTravailles);
 
   $('c-hs-mois').textContent = formatDuree(r.minutesEnPlus);
   $('c-hs-mois-libelle').textContent = nomMois(mois).toLowerCase();
@@ -687,7 +695,7 @@ function afficherCompteurs() {
   $('c-jf-mois').textContent = `${r.feries.length} · ${h(r.feries.length)}`;
   $('c-jf-mois-libelle').textContent = nomMois(mois).toLowerCase();
   $('c-jf-annee').textContent = `${feries.length} · ${h(feries.length)}`;
-  $('c-jf-annee-libelle').textContent = `cumul ${annee}`;
+  $('c-jf-annee-libelle').textContent = `depuis le ${dateCourte(DEBUT_COMPTEUR_FERIES)}/${DEBUT_COMPTEUR_FERIES.slice(0, 4)}`;
   $('c-jf-liste').replaceChildren(...[...feries].reverse().map((d) => ligneSimple(nomFerie(d), '7h22', dateLongue(d))));
 }
 

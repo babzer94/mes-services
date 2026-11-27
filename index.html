@@ -57,14 +57,6 @@
           <span class="stat-valeur" id="stat-repos">0</span>
           <span class="stat-libelle">repos travaillés</span>
         </div>
-        <div class="stat">
-          <span class="stat-valeur" id="stat-feries">0</span>
-          <span class="stat-libelle">jours fériés</span>
-        </div>
-        <div class="stat">
-          <span class="stat-valeur" id="stat-conges">0</span>
-          <span class="stat-libelle" id="stat-conges-libelle">CA · TS</span>
-        </div>
       </div>
 
       <button type="button" class="btn btn-secondaire btn-pdf" id="btn-pdf">Télécharger le PDF du mois</button>
@@ -99,7 +91,25 @@
         </div>
         <p class="info" id="c-hs-detail"></p>
         <button type="button" class="btn btn-secondaire" id="btn-solde-hs">Saisir le solde RATP</button>
+      </div>
+
+      <div class="carte">
+        <h3>TS récupérés</h3>
+        <div class="duo">
+          <div><span class="duo-valeur" id="c-ts-mois">0</span><span class="duo-libelle" id="c-ts-mois-libelle">ce mois</span></div>
+          <div><span class="duo-valeur" id="c-ts-cumul">0</span><span class="duo-libelle" id="c-ts-cumul-libelle">depuis le 01/08/2026</span></div>
+        </div>
+        <p class="info">Chaque TS posé retire 7h22 du compteur d'heures supplémentaires.</p>
         <ul class="liste liste-compacte" id="c-ts-liste" aria-label="TS posés"></ul>
+      </div>
+
+      <div class="carte">
+        <h3>Repos travaillés</h3>
+        <div class="duo">
+          <div><span class="duo-valeur" id="c-rt-mois">0</span><span class="duo-libelle" id="c-rt-mois-libelle">ce mois</span></div>
+          <div><span class="duo-valeur" id="c-rt-cumul">0</span><span class="duo-libelle">depuis le 01/08/2026</span></div>
+        </div>
+        <p class="info">En jours. Un repos travaillé compte en entier dans les heures supplémentaires.</p>
       </div>
 
       <div class="carte">

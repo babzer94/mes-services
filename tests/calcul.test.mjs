@@ -187,3 +187,29 @@ test('durée suspecte : 0 ou plus de 14h', async () => {
   assert.equal(dureeSuspecte(450), false);
   assert.equal(dureeSuspecte(null), false);
 });
+
+test('compteur jours fériés : seulement à partir du 1er août 2026', async () => {
+  const { feriesCompteur } = await import('../js/calcul.js');
+  // Au 27/11/2026 : 15 août (samedi) et 11 novembre. Le 1er novembre est un dimanche.
+  assert.deepEqual(feriesCompteur(new Date(2026, 10, 27)), ['2026-08-15', '2026-11-11']);
+  assert.equal(formatDuree(2 * 442), '14h44');
+  // Il continue au-delà du 31 décembre (pas de remise à zéro).
+  assert.deepEqual(feriesCompteur('2027-01-01'), ['2026-08-15', '2026-11-11', '2026-12-25', '2027-01-01']);
+  assert.deepEqual(feriesCompteur('2026-07-31'), []);
+});
+
+test('cumuls repos travaillés (en jours) et TS récupérés depuis le 1er août 2026', async () => {
+  const { cumulsDepuisDebut } = await import('../js/calcul.js');
+  const d = {
+    services: [
+      { date: '2026-07-20', prise: '06:00', fin: '13:00', reposTravaille: true }, // avant le 1er août : exclu
+      { date: '2026-09-03', prise: '06:44', fin: '14:20' },
+      { date: '2026-09-19', prise: '06:39', fin: '14:14', reposTravaille: true },
+      { date: '2026-09-19', prise: '15:00', fin: '16:00', reposTravaille: true }, // même jour : 1 seul jour
+      { date: '2026-10-01', prise: '06:00', fin: '13:00' },
+    ],
+    planning: { '2026-09-03': { type: 'repos', code: 'RH 888' } },
+    recups: [{ date: '2026-07-31' }, { date: '2026-08-01' }, { date: '2026-11-30' }],
+  };
+  assert.deepEqual(cumulsDepuisDebut(d), { reposTravailles: 2, ts: 2, minutesTS: 884 });
+});

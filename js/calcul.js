@@ -217,6 +217,29 @@ export function isoLocal(d = new Date()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+// Les compteurs (jours fériés, repos travaillés, TS récupérés) démarrent au 1er août 2026
+// (début des compteurs à la RATP). Ils s'additionnent ensuite en continu.
+export const DEBUT_COMPTEURS = '2026-08-01';
+export const DEBUT_COMPTEUR_FERIES = DEBUT_COMPTEURS;
+
+// Repos travaillés (en jours, une date = un jour) et TS récupérés depuis le début des compteurs.
+export function cumulsDepuisDebut(donnees) {
+  const planning = donnees.planning || {};
+  const depuis = (d) => d >= DEBUT_COMPTEURS;
+  const repos = new Set(
+    (donnees.services || []).filter((s) => depuis(s.date) && estReposTravaille(s, planning)).map((s) => s.date)
+  );
+  const ts = (donnees.recups || []).filter((r) => depuis(r.date));
+  return { reposTravailles: repos.size, ts: ts.length, minutesTS: ts.length * DUREE_REFERENCE };
+}
+
+// Jours fériés du compteur : depuis le début du compteur jusqu'à une date (incluse),
+// par défaut aujourd'hui.
+export function feriesCompteur(jusquau = new Date()) {
+  const limite = typeof jusquau === 'string' ? jusquau : isoLocal(jusquau);
+  return feriesComptes(DEBUT_COMPTEUR_FERIES, limite);
+}
+
 // Jours fériés comptés depuis le 1er janvier de l'année jusqu'à une date (incluse),
 // par défaut aujourd'hui. Comparaison en heure locale.
 export function feriesAnnee(annee, jusquau = new Date()) {

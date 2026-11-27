@@ -1,6 +1,6 @@
 // Fait fonctionner l'application sans connexion. Changer VERSION à chaque mise à jour
 // pour que les téléphones récupèrent les nouveaux fichiers.
-const VERSION = 'v5';
+const VERSION = 'v7';
 const FICHIERS = [
   './',
   'index.html',

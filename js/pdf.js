@@ -2,7 +2,7 @@
 // page 2 format décompte (heures en centièmes) pour comparer avec l'entreprise.
 
 import {
-  recapMois, soldeHeuresSup, feriesAnnee, soldeConges, dureeService, estReposTravaille,
+  recapMois, soldeHeuresSup, feriesCompteur, DEBUT_COMPTEUR_FERIES, soldeConges, dureeService, estReposTravaille,
   estFerieTravaille, formatDuree, formatCentiemes, DUREE_REFERENCE,
 } from './calcul.js';
 import { lignesDecompte } from './decompte.js';
@@ -88,8 +88,8 @@ function titre(doc, texte, sousTitre) {
 function pageReleve(doc, donnees, mois) {
   const r = recapMois(donnees, mois);
   const annee = mois.slice(0, 4);
-  // Cumul des fériés jusqu'à la fin du mois du relevé (et non jusqu'à aujourd'hui).
-  const feries = feriesAnnee(Number(annee), `${mois}-31`);
+  // Compteur des fériés (depuis son début) jusqu'à la fin du mois du relevé.
+  const feries = feriesCompteur(`${mois}-31`);
   const hs = donnees.soldeHS;
   const solde = soldeConges(donnees);
   const planning = donnees.planning || {};
@@ -102,7 +102,7 @@ function pageReleve(doc, donnees, mois) {
     ['Jours travaillés', String(r.joursTravailles)],
     ['Repos travaillés', r.reposTravailles.length ? `${r.reposTravailles.length} : ${r.reposTravailles.map((s) => dateCourte(s.date)).join(', ')}` : '0'],
     ['Jours fériés du mois', r.feries.length ? `${r.feries.length} (${formatDuree(r.feries.length * DUREE_REFERENCE)}) : ${r.feries.map((d) => `${dateCourte(d)} ${nomFerie(d)}`).join(', ')}` : '0'],
-    [`Jours fériés, cumul ${annee} à fin ${nomMois(mois).split(' ')[0].toLowerCase()}`, `${feries.length} (${formatDuree(feries.length * DUREE_REFERENCE)})`],
+    [`Compteur jours fériés à fin ${nomMois(mois).split(' ')[0].toLowerCase()} (depuis le ${dateCourte(DEBUT_COMPTEUR_FERIES)}/${DEBUT_COMPTEUR_FERIES.slice(0, 4)})`, `${feries.length} (${formatDuree(feries.length * DUREE_REFERENCE)})`],
     ['CA posés ce mois', r.conges.length ? `${r.conges.length} : ${r.conges.map((x) => dateCourte(x.date)).join(', ')}` : '0'],
     ['TS posés ce mois', r.ts.length ? `${r.ts.length} (${formatDuree(r.minutesTS)}) : ${r.ts.map((x) => dateCourte(x.date)).join(', ')}` : '0'],
     ['Solde de congés annuels', solde === null ? 'non renseigné' : `${solde} jour(s)`],
