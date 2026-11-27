@@ -13,8 +13,26 @@
 </head>
 <body>
   <header class="entete">
-    <h1>Mes services</h1>
+    <button type="button" class="btn-menu" id="btn-menu" aria-label="Ouvrir le menu" aria-controls="menu" aria-expanded="false">
+      <span></span><span></span><span></span>
+    </button>
+    <h1 id="titre-page">Mes services</h1>
   </header>
+
+  <!-- Menu latéral -->
+  <dialog id="menu" class="menu" aria-label="Menu">
+    <nav>
+      <div class="menu-haut">
+        <p class="menu-titre">Mes services</p>
+        <button type="button" class="btn-fermer" data-fermer aria-label="Fermer le menu">✕</button>
+      </div>
+      <button type="button" class="menu-lien" data-vue="vue-services">Services du mois</button>
+      <button type="button" class="menu-lien" data-vue="vue-compteurs">Compteurs</button>
+      <button type="button" class="menu-lien" data-vue="vue-planning">Planning</button>
+      <button type="button" class="menu-lien" data-vue="vue-repos">Repos travaillés</button>
+      <button type="button" class="menu-lien" data-vue="vue-sauvegarde">Sauvegarde</button>
+    </nav>
+  </dialog>
 
   <main>
     <!-- Vue : services du mois -->
@@ -29,6 +47,7 @@
         <div class="stat stat-principale">
           <span class="stat-valeur" id="stat-plus">0h00</span>
           <span class="stat-libelle">en plus ce mois</span>
+          <span class="stat-detail" id="stat-plus-detail"></span>
         </div>
         <div class="stat">
           <span class="stat-valeur" id="stat-jours">0</span>
@@ -38,15 +57,103 @@
           <span class="stat-valeur" id="stat-repos">0</span>
           <span class="stat-libelle">repos travaillés</span>
         </div>
+        <div class="stat">
+          <span class="stat-valeur" id="stat-feries">0</span>
+          <span class="stat-libelle">jours fériés</span>
+        </div>
+        <div class="stat">
+          <span class="stat-valeur" id="stat-conges">0</span>
+          <span class="stat-libelle" id="stat-conges-libelle">CA · TS</span>
+        </div>
       </div>
 
+      <button type="button" class="btn btn-secondaire btn-pdf" id="btn-pdf">Télécharger le PDF du mois</button>
+
       <ul class="liste" id="liste-services"></ul>
-      <p class="vide" id="vide-services" hidden>Aucun service ce mois-ci.<br>Appuie sur « Ajouter » pour noter ton premier service.</p>
+      <p class="vide" id="vide-services" hidden>Rien de noté ce mois-ci.<br>Appuie sur « Ajouter » pour noter un service.</p>
+
+      <section class="bloc" id="bloc-ajustements" aria-labelledby="titre-ajustements" hidden>
+        <h3 id="titre-ajustements">Ajouts et retraits de minutes</h3>
+        <ul class="liste" id="liste-ajustements"></ul>
+      </section>
+
+      <section class="bloc" aria-labelledby="titre-notes">
+        <h3 id="titre-notes">Notes du mois</h3>
+        <label class="champ">
+          <span class="visuellement-cache">Notes du mois</span>
+          <textarea id="notes-mois" rows="4" placeholder="Détails, rappels, remarques pour ce mois…"></textarea>
+        </label>
+        <p class="info" id="notes-etat" aria-live="polite"></p>
+      </section>
+    </section>
+
+    <!-- Vue : compteurs -->
+    <section id="vue-compteurs" class="vue" hidden aria-labelledby="titre-compteurs">
+      <h2 id="titre-compteurs" class="titre-vue">Compteurs</h2>
+
+      <div class="carte">
+        <h3>Heures supplémentaires</h3>
+        <div class="duo">
+          <div><span class="duo-valeur" id="c-hs-mois">0h00</span><span class="duo-libelle" id="c-hs-mois-libelle">ce mois</span></div>
+          <div><span class="duo-valeur" id="c-hs-solde">0h00</span><span class="duo-libelle">solde du compteur</span></div>
+        </div>
+        <p class="info" id="c-hs-detail"></p>
+        <button type="button" class="btn btn-secondaire" id="btn-solde-hs">Saisir le solde RATP</button>
+        <ul class="liste liste-compacte" id="c-ts-liste" aria-label="TS posés"></ul>
+      </div>
+
+      <div class="carte">
+        <h3>Congés annuels</h3>
+        <div class="duo">
+          <div><span class="duo-valeur" id="c-ca-solde">—</span><span class="duo-libelle">jours restants</span></div>
+        </div>
+        <p class="info" id="c-ca-detail"></p>
+        <button type="button" class="btn btn-secondaire" id="btn-solde-depart">Saisir le solde de départ</button>
+        <ul class="liste liste-compacte" id="c-ca-liste"></ul>
+      </div>
+
+      <div class="carte">
+        <h3>Jours fériés</h3>
+        <div class="duo">
+          <div><span class="duo-valeur" id="c-jf-mois">0</span><span class="duo-libelle" id="c-jf-mois-libelle">ce mois</span></div>
+          <div><span class="duo-valeur" id="c-jf-annee">0</span><span class="duo-libelle" id="c-jf-annee-libelle">cumul de l'année</span></div>
+        </div>
+        <p class="info">Chaque jour férié compte 7h22, travaillé ou non, sauf s'il tombe un dimanche.</p>
+        <ul class="liste liste-compacte" id="c-jf-liste"></ul>
+      </div>
+    </section>
+
+    <!-- Vue : planning -->
+    <section id="vue-planning" class="vue" hidden aria-labelledby="titre-planning">
+      <h2 id="titre-planning" class="titre-vue">Planning</h2>
+
+      <div class="carte" id="carte-import">
+        <h3>Importer le planning</h3>
+        <p>Fais des captures d'écran de « Mon Planning », puis choisis-les ici, plusieurs à la fois si besoin. L'application lit les captures sur ce téléphone, rien n'est envoyé ailleurs.</p>
+        <label class="btn btn-principal btn-fichier">
+          Choisir des captures
+          <input type="file" id="fichier-planning" accept="image/*" multiple hidden>
+        </label>
+        <p class="info" id="planning-progression" aria-live="polite"></p>
+      </div>
+
+      <div class="carte" id="carte-verification" hidden>
+        <h3>Vérifie ce qui a été lu</h3>
+        <p>Corrige si besoin, puis enregistre. Les jours déjà au planning seront remplacés. Tes services notés ne sont jamais modifiés.</p>
+        <div id="liste-verification"></div>
+        <button type="button" class="btn btn-principal" id="btn-enregistrer-planning">Enregistrer le planning</button>
+        <button type="button" class="btn btn-secondaire" id="btn-annuler-planning">Annuler</button>
+      </div>
+
+      <h3 class="sous-titre">Prochains jours au planning</h3>
+      <ul class="liste liste-compacte" id="liste-planning"></ul>
+      <p class="vide" id="vide-planning" hidden>Aucun planning importé pour les jours à venir.</p>
     </section>
 
     <!-- Vue : repos travaillés -->
     <section id="vue-repos" class="vue" hidden aria-labelledby="titre-repos">
       <h2 id="titre-repos" class="titre-vue">Repos travaillés</h2>
+      <p class="info">Un repos travaillé compte en entier dans les heures supplémentaires.</p>
       <div id="liste-repos"></div>
       <p class="vide" id="vide-repos" hidden>Aucun repos travaillé pour l'instant.</p>
     </section>
@@ -83,15 +190,29 @@
 
   <nav class="navigation" aria-label="Navigation">
     <button type="button" class="onglet actif" data-vue="vue-services">Services</button>
-    <button type="button" class="onglet" data-vue="vue-repos">Repos</button>
-    <button type="button" class="onglet" data-vue="vue-sauvegarde">Sauvegarde</button>
+    <button type="button" class="onglet" data-vue="vue-compteurs">Compteurs</button>
+    <button type="button" class="onglet" data-vue="vue-planning">Planning</button>
   </nav>
 
+  <!-- Choix de ce qu'on ajoute -->
+  <dialog id="dialogue-choix" class="confirmation" aria-labelledby="titre-choix">
+    <form method="dialog">
+      <p id="titre-choix">Que veux-tu ajouter ?</p>
+      <div class="choix">
+        <button type="submit" value="service" class="btn btn-principal" id="choix-service">Un service</button>
+        <button type="submit" value="ca" class="btn btn-secondaire">Poser un CA (congé annuel)</button>
+        <button type="submit" value="ts" class="btn btn-secondaire">Poser un TS (−7h22)</button>
+        <button type="submit" value="minutes" class="btn btn-secondaire" id="choix-minutes">Ajouter ou retirer des minutes</button>
+        <button type="submit" value="" class="btn-texte">Annuler</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- Formulaire d'un service -->
-  <dialog id="dialogue-service" aria-labelledby="titre-formulaire">
+  <dialog id="dialogue-service" class="plein-ecran" aria-labelledby="titre-formulaire">
     <form id="formulaire-service" method="dialog" novalidate>
       <header class="dialogue-entete">
-        <button type="button" class="btn-texte" id="btn-annuler">Annuler</button>
+        <button type="button" class="btn-texte" data-fermer>Annuler</button>
         <h2 id="titre-formulaire">Nouveau service</h2>
         <button type="submit" class="btn-texte btn-texte-fort">Enregistrer</button>
       </header>
@@ -102,11 +223,15 @@
           <input type="date" name="date" required>
         </label>
 
-        <div class="grille-3">
-          <label class="champ">
-            <span>N° service</span>
-            <input type="text" name="numeroService" inputmode="numeric" autocomplete="off">
-          </label>
+        <p class="prevu" id="prevu-formulaire" hidden></p>
+
+        <label class="champ">
+          <span>Service (code)</span>
+          <input type="text" name="numeroService" list="codes-connus" autocomplete="off" autocapitalize="characters" placeholder="ex. 16_062 101">
+        </label>
+        <datalist id="codes-connus"></datalist>
+
+        <div class="grille-2">
           <label class="champ">
             <span>N° voiture</span>
             <input type="text" name="voiture" inputmode="numeric" autocomplete="off">
@@ -130,6 +255,7 @@
             </label>
           </div>
         </fieldset>
+        <p class="info" id="info-prerempli" hidden></p>
 
         <label class="interrupteur">
           <input type="checkbox" name="coupure">
@@ -154,6 +280,7 @@
           <input type="checkbox" name="reposTravaille">
           <span>Repos travaillé</span>
         </label>
+        <p class="info" id="info-repos" hidden>Prévu en repos (RH) au planning : compté comme repos travaillé.</p>
 
         <div class="apercu" id="apercu" aria-live="polite"></div>
         <p class="erreur" id="erreur-formulaire" role="alert" hidden></p>
@@ -163,12 +290,117 @@
     </form>
   </dialog>
 
+  <!-- Formulaire d'un congé -->
+  <dialog id="dialogue-conge" class="confirmation" aria-labelledby="titre-conge">
+    <form id="formulaire-conge" method="dialog" novalidate>
+      <p id="titre-conge" class="dialogue-titre">Poser un CA</p>
+      <label class="champ">
+        <span>Date</span>
+        <input type="date" name="date" required>
+      </label>
+      <p class="info" id="info-conge"></p>
+      <p class="erreur" id="erreur-conge" role="alert" hidden></p>
+      <div class="confirmation-boutons">
+        <button type="button" class="btn btn-secondaire" data-fermer>Retour</button>
+        <button type="submit" class="btn btn-principal">Enregistrer</button>
+      </div>
+      <button type="button" class="btn btn-danger" id="btn-supprimer-conge" hidden>Annuler ce jour posé</button>
+    </form>
+  </dialog>
+
+  <!-- Formulaire d'un ajout ou retrait de minutes -->
+  <dialog id="dialogue-minutes" class="confirmation" aria-labelledby="titre-minutes">
+    <form id="formulaire-minutes" method="dialog" novalidate>
+      <p id="titre-minutes" class="dialogue-titre">Ajouter ou retirer des minutes</p>
+      <div class="segments" role="radiogroup" aria-label="Sens">
+        <label><input type="radio" name="sens" value="ajouter" checked><span>Ajouter</span></label>
+        <label><input type="radio" name="sens" value="retirer"><span>Retirer</span></label>
+      </div>
+      <div class="grille-2">
+        <label class="champ">
+          <span>Heures</span>
+          <input type="number" name="heures" min="0" max="99" inputmode="numeric" value="0">
+        </label>
+        <label class="champ">
+          <span>Minutes</span>
+          <input type="number" name="minutes" min="0" max="59" inputmode="numeric" value="0">
+        </label>
+      </div>
+      <label class="champ">
+        <span>Date</span>
+        <input type="date" name="date" required>
+      </label>
+      <label class="champ">
+        <span>Motif (facultatif)</span>
+        <input type="text" name="motif" autocomplete="off" placeholder="ex. Info syndicale">
+      </label>
+      <p class="erreur" id="erreur-minutes" role="alert" hidden></p>
+      <div class="confirmation-boutons">
+        <button type="button" class="btn btn-secondaire" data-fermer>Annuler</button>
+        <button type="submit" class="btn btn-principal">Enregistrer</button>
+      </div>
+      <button type="button" class="btn btn-danger" id="btn-supprimer-minutes" hidden>Supprimer</button>
+    </form>
+  </dialog>
+
+  <!-- Solde de départ des congés -->
+  <dialog id="dialogue-solde" class="confirmation" aria-labelledby="titre-solde">
+    <form id="formulaire-solde" method="dialog" novalidate>
+      <p id="titre-solde" class="dialogue-titre">Solde de congés annuels</p>
+      <label class="champ">
+        <span>Nombre de jours de congés</span>
+        <input type="number" name="depart" min="0" max="99" step="1" inputmode="numeric" required>
+      </label>
+      <label class="champ">
+        <span>À la date du</span>
+        <input type="date" name="dateDepart" required>
+      </label>
+      <p class="info">Les congés posés à partir de cette date seront retirés de ce solde.</p>
+      <p class="erreur" id="erreur-solde" role="alert" hidden></p>
+      <div class="confirmation-boutons">
+        <button type="button" class="btn btn-secondaire" data-fermer>Annuler</button>
+        <button type="submit" class="btn btn-principal">Enregistrer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Solde de départ du compteur d'heures sup (chiffre de l'appli RATP) -->
+  <dialog id="dialogue-solde-hs" class="confirmation" aria-labelledby="titre-solde-hs">
+    <form id="formulaire-solde-hs" method="dialog" novalidate>
+      <p id="titre-solde-hs" class="dialogue-titre">Solde d'heures supplémentaires</p>
+      <p class="info">Le chiffre affiché aujourd'hui dans l'application RATP. Seul ce qui sera noté après cette date s'y ajoutera.</p>
+      <div class="segments" role="radiogroup" aria-label="Signe du solde">
+        <label><input type="radio" name="signe" value="positif" checked><span>Positif</span></label>
+        <label><input type="radio" name="signe" value="negatif"><span>Négatif</span></label>
+      </div>
+      <div class="grille-2">
+        <label class="champ">
+          <span>Heures</span>
+          <input type="number" name="heures" min="0" max="9999" inputmode="numeric" required>
+        </label>
+        <label class="champ">
+          <span>Minutes</span>
+          <input type="number" name="minutes" min="0" max="59" inputmode="numeric" value="0">
+        </label>
+      </div>
+      <label class="champ">
+        <span>À la date du</span>
+        <input type="date" name="date" required>
+      </label>
+      <p class="erreur" id="erreur-solde-hs" role="alert" hidden></p>
+      <div class="confirmation-boutons">
+        <button type="button" class="btn btn-secondaire" data-fermer>Annuler</button>
+        <button type="submit" class="btn btn-principal">Enregistrer</button>
+      </div>
+    </form>
+  </dialog>
+
   <!-- Confirmation (remplace confirm(), bloqué dans certains navigateurs) -->
   <dialog id="dialogue-confirmation" class="confirmation" aria-labelledby="texte-confirmation">
     <form method="dialog">
       <p id="texte-confirmation"></p>
       <div class="confirmation-boutons">
-        <button type="submit" value="non" class="btn btn-secondaire">Annuler</button>
+        <button type="submit" value="non" class="btn btn-secondaire" id="btn-refuser">Annuler</button>
         <button type="submit" value="oui" class="btn btn-principal" id="btn-confirmer">Confirmer</button>
       </div>
     </form>

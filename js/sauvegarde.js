@@ -4,7 +4,21 @@
 import { recapMois, formatDuree, moisDe } from './calcul.js';
 import { nomMois, dateCourte } from './format.js';
 
-const MARQUEUR = 'MSV1:';
+// MSV2 : le bloc est précédé d'une empreinte, pour refuser une note abîmée
+// (un seul caractère changé) au lieu de restaurer des données faussées.
+// MSV1 (anciennes sauvegardes, sans empreinte) reste accepté.
+const MARQUEUR = 'MSV2:';
+const ANCIEN_MARQUEUR = 'MSV1:';
+
+// Empreinte FNV-1a 32 bits + longueur, en hexadécimal.
+function empreinte(texte) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < texte.length; i++) {
+    h ^= texte.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return `${texte.length.toString(16)}${h.toString(16).padStart(8, '0')}`;
+}
 
 function encoder(donnees) {
   const octets = new TextEncoder().encode(JSON.stringify(donnees));
@@ -21,19 +35,28 @@ function decoder(base64) {
 
 export function texteSauvegarde(donnees, maintenant = new Date()) {
   const lignes = [`Mes services — sauvegarde du ${maintenant.toLocaleDateString('fr-FR')}`, ''];
-  const mois = [...new Set(donnees.services.map((s) => moisDe(s.date)))].sort().reverse();
+  const dates = [
+    ...donnees.services.map((s) => s.date),
+    ...(donnees.ajustements || []).map((a) => a.date),
+    ...(donnees.conges?.jours || []).map((c) => c.date),
+    ...(donnees.recups || []).map((r) => r.date),
+  ];
+  const mois = [...new Set(dates.map(moisDe))].sort().reverse();
   for (const m of mois) {
-    const r = recapMois(donnees.services, m);
+    const r = recapMois(donnees, m);
     lignes.push(
       `${nomMois(m)} : ${r.joursTravailles} jour(s), ${formatDuree(r.minutesEnPlus)} en plus, ` +
-        `${r.reposTravailles.length} repos travaillé(s)`
+        `${r.reposTravailles.length} repos travaillé(s)` +
+        (r.conges.length ? `, ${r.conges.length} CA` : '') +
+        (r.ts.length ? `, ${r.ts.length} TS` : '')
     );
     if (r.reposTravailles.length) {
       lignes.push(`  Repos travaillés : ${r.reposTravailles.map((s) => dateCourte(s.date)).join(', ')}`);
     }
   }
   if (!mois.length) lignes.push('Aucun service enregistré.');
-  lignes.push('', '--- Données de restauration (ne pas modifier) ---', MARQUEUR + encoder(donnees), '--- Fin ---');
+  const bloc = encoder(donnees);
+  lignes.push('', '--- Données de restauration (ne pas modifier) ---', `${MARQUEUR}${empreinte(bloc)}:${bloc}`, '--- Fin ---');
   return lignes.join('\n');
 }
 
@@ -41,15 +64,26 @@ export function texteSauvegarde(donnees, maintenant = new Date()) {
 export function lireSauvegarde(texte) {
   const trimmed = texte.trim();
   if (trimmed.startsWith('{')) return JSON.parse(trimmed);
-  const debut = texte.indexOf(MARQUEUR);
+  const abime = () => new Error('Les données de restauration sont abîmées ou incomplètes. Recopie toute la note depuis OneNote.');
+  // On retire d'abord tous les espaces et retours à la ligne (OneNote peut couper n'importe où,
+  // même au milieu du marqueur), ainsi que les caractères invisibles.
+  const compact = texte.replace(/[\s\u200B-\u200D\u2060\uFEFF]+/g, '');
+  const marqueur = compact.includes(MARQUEUR) ? MARQUEUR : ANCIEN_MARQUEUR;
+  const debut = compact.indexOf(marqueur);
   if (debut === -1) throw new Error('Aucune donnée de restauration trouvée dans ce texte.');
-  // OneNote peut couper la ligne : on récupère tout jusqu'au marqueur de fin, sans les espaces.
-  const reste = texte.slice(debut + MARQUEUR.length);
+  const reste = compact.slice(debut + marqueur.length);
   const fin = reste.indexOf('---');
-  const base64 = (fin === -1 ? reste : reste.slice(0, fin)).replace(/\s+/g, '');
+  let base64 = fin === -1 ? reste : reste.slice(0, fin);
+  if (marqueur === MARQUEUR) {
+    const sep = base64.indexOf(':');
+    if (sep === -1) throw abime();
+    const attendue = base64.slice(0, sep);
+    base64 = base64.slice(sep + 1);
+    if (empreinte(base64) !== attendue) throw abime();
+  }
   try {
     return decoder(base64);
   } catch {
-    throw new Error('Les données de restauration sont abîmées ou incomplètes.');
+    throw abime();
   }
 }
